@@ -3,16 +3,16 @@ name = "showimg"
 edition = "2021"
 
 [dependencies]
-anyhow = "1.0.83"
-log = "0.4.21"
-env_logger = { version = "0.11.3", default-features = false, features = ["auto-color"] }
+anyhow = "1.0.105"
+log = "0.4.35"
+env_logger = { version = "0.11.12", default-features = false, features = ["auto-color"] }
 alerta = "0.1.2"
 
-wgpu = "28.0.0"
-raw-window-handle = "0.6.1"
-image = "0.25.5"
-pollster = "0.4.0"
-bytemuck = { version = "1.0.0", features = ["derive"] }
+wgpu = "30.0.2"
+raw-window-handle = "0.6.2"
+image = "0.25.10"
+pollster = "1.0.3"
+bytemuck = { version = "1.25.2", features = ["derive"] }
 
 [dependencies.winit]
 # git commit includes support for toplevel_icon
@@ -24,7 +24,7 @@ features = ["x11", "wayland", "wayland-dlopen"]
 
 # cfg predicate copied from winit
 [target.'cfg(all(unix, not(any(target_os = "redox", target_family = "wasm", target_os = "android", target_os = "ios", target_os = "macos"))))'.dependencies]
-x11-dl = "2.19.1"
+x11-dl = "2.21.0"
 
 [profile.dev.package."*"]
 opt-level = 3

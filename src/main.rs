@@ -230,10 +230,10 @@ fn run() -> anyhow::Result<()> {
         delays,
         last_frame: Instant::now(),
         title: title.into(),
-        instance: wgpu::Instance::new(&wgpu::InstanceDescriptor {
+        instance: wgpu::Instance::new(wgpu::InstanceDescriptor {
             // Disable the OpenGL backend. It causes crashes even when not used.
             backends: wgpu::Backends::PRIMARY,
-            ..Default::default()
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
         }),
         window: None,
         min_uv: Default::default(),
@@ -1011,7 +1011,7 @@ impl App {
                 label: Some("preprocess-pipeline"),
                 layout: Some(
                     &device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                        bind_group_layouts: &[&preprocess_bgl],
+                        bind_group_layouts: &[Some(&preprocess_bgl)],
                         ..Default::default()
                     }),
                 ),
@@ -1058,7 +1058,7 @@ impl App {
                 label: Some("mipmap-pipeline"),
                 layout: Some(
                     &device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                        bind_group_layouts: &[&downsample_bgl],
+                        bind_group_layouts: &[Some(&downsample_bgl)],
                         ..Default::default()
                     }),
                 ),
@@ -1356,10 +1356,18 @@ impl App {
             })
             .unwrap();
 
-        let image_info: ImageInfo =
-            *bytemuck::from_bytes(&image_info_dl.slice(..).get_mapped_range());
+        let image_info: ImageInfo = *bytemuck::from_bytes(
+            &image_info_dl
+                .slice(..)
+                .get_mapped_range()
+                .expect("failed to map image info buffer"),
+        );
 
-        let mut icon_data = icon_buffer.slice(..).get_mapped_range().to_vec();
+        let mut icon_data = icon_buffer
+            .slice(..)
+            .get_mapped_range()
+            .expect("failed to map icon buffer")
+            .to_vec();
         // Remove the bytes-per-row padding.
         for y in (0..iconsize.height).rev() {
             let row_start = (y * bytes_per_row) as usize;
@@ -1427,7 +1435,7 @@ impl App {
             label: None,
             layout: Some(
                 &device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                    bind_group_layouts: &[&display_bgl],
+                    bind_group_layouts: &[Some(&display_bgl)],
                     ..Default::default()
                 }),
             ),
@@ -1499,16 +1507,19 @@ impl App {
 
     fn redraw(&self, win: &Win) {
         let st = match win.surface.get_current_texture() {
-            Ok(st) => st,
-            Err(err @ (wgpu::SurfaceError::Outdated | wgpu::SurfaceError::Lost)) => {
-                log::debug!("surface error: {}", err);
+            wgpu::CurrentSurfaceTexture::Success(st)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(st) => st,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                log::debug!("surface is outdated or lost; recreating swapchain");
                 self.recreate_swapchain(win);
-                win.surface
-                    .get_current_texture()
-                    .expect("failed to acquire next frame after recreating swapchain")
+                match win.surface.get_current_texture() {
+                    wgpu::CurrentSurfaceTexture::Success(st)
+                    | wgpu::CurrentSurfaceTexture::Suboptimal(st) => st,
+                    e => panic!("failed to acquire next frame after recreating swapchain: {e:?}"),
+                }
             }
-            Err(e) => {
-                panic!("failed to acquire frame: {}", e);
+            e => {
+                panic!("failed to acquire frame: {e:?}");
             }
         };
         let view = st.texture.create_view(&Default::default());
@@ -1540,7 +1551,7 @@ impl App {
 
         win.queue.submit([enc.finish()]);
         win.window.pre_present_notify();
-        st.present();
+        win.queue.present(st);
     }
 }
 
