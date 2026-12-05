@@ -1133,6 +1133,7 @@ impl App {
                 format: input_format,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             queue.write_texture(
                 input_texture.as_image_copy(),
@@ -1154,6 +1155,7 @@ impl App {
                 format: TEXTURE_FORMAT,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::STORAGE_BINDING,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             let preprocess_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: None,
@@ -1302,6 +1304,7 @@ impl App {
                 depth_or_array_layers: 1,
             },
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         TextureBlitter::new(&device, icon_texture.format()).copy(
             &device,
@@ -1351,7 +1354,7 @@ impl App {
             .map_async(wgpu::MapMode::Read, Result::unwrap);
         device
             .poll(wgpu::PollType::Wait {
-                submission_index: Some(idx),
+                submission_index: idx,
                 timeout: None,
             })
             .unwrap();
