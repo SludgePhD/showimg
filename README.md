@@ -16,12 +16,6 @@
 - <kbd>L</kbd>: Force linear interpolation even when each image pixel is larger than a screen pixel (by default, this transitions to pixel art friendly nearest-neighbor)
 - <kbd>M</kbd>: Toggle the use of mipmaps
 
-### Dependencies
-
-On Linux, we (apparently!) need [`zenity`]. your distro should have it packaged.
-
-[`zenity`]: https://gitlab.gnome.org/GNOME/zenity
-
 ### Limitations
 
 - On Wayland, the window will not automatically stay on top of others.
